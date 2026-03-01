@@ -1,28 +1,13 @@
-from fastapi import UploadFile, HTTPException
+from fastapi import HTTPException, UploadFile
 from PIL import Image
 import io
 
-ALLOWED_TYPES = {"image/jpeg", "image/png"}  # JPEG/JPG كلاهم image/jpeg
+ALLOWED_TYPES = {"image/jpeg", "image/png"}
 ALLOWED_EXTS = {".jpg", ".jpeg", ".png"}
 
 MAX_MB = 10
 MIN_W, MIN_H = 128, 128
 MAX_W, MAX_H = 6000, 6000
-
-
-def validate_extension(filename: str | None):
-    if not filename:
-        raise HTTPException(status_code=400, detail="Filename is missing")
-
-    name = filename.lower().strip()
-    ok = any(name.endswith(ext) for ext in ALLOWED_EXTS)
-    if not ok:
-        raise HTTPException(status_code=400, detail="Only JPG, JPEG, PNG files are allowed")
-
-
-def validate_content_type(content_type: str | None):
-    if content_type not in ALLOWED_TYPES:
-        raise HTTPException(status_code=400, detail="Only JPG/JPEG/PNG images are allowed")
 
 
 async def read_file_bytes(file: UploadFile) -> bytes:
@@ -31,6 +16,20 @@ async def read_file_bytes(file: UploadFile) -> bytes:
     if size_mb > MAX_MB:
         raise HTTPException(status_code=400, detail="File too large")
     return contents
+
+
+def validate_content_type(content_type: str) -> None:
+    if content_type not in ALLOWED_TYPES:
+        raise HTTPException(status_code=400, detail="Only JPG/PNG images are allowed")
+
+
+def validate_extension(filename: str) -> None:
+    if not filename or "." not in filename:
+        raise HTTPException(status_code=400, detail="File must have an extension")
+
+    ext = "." + filename.split(".")[-1].lower()
+    if ext not in ALLOWED_EXTS:
+        raise HTTPException(status_code=400, detail="Only .jpg/.jpeg/.png are allowed")
 
 
 def open_and_verify_image(contents: bytes) -> Image.Image:
@@ -51,11 +50,13 @@ def validate_dimensions(img: Image.Image) -> tuple[int, int]:
 
 
 def looks_like_ultrasound(img: Image.Image) -> bool:
-    # غالبًا السونار grayscale
+    # Heuristic: ultrasound images are often grayscale
+    if img.mode not in ("L", "RGB", "RGBA"):
+        img = img.convert("RGB")
+
     if img.mode == "L":
         return True
 
-    # حوّل إلى RGB وخذ عينة صغيرة
     rgb = img.convert("RGB").resize((128, 128))
     pixels = list(rgb.getdata())
 
