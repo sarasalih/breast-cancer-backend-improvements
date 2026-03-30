@@ -34,7 +34,7 @@ Doctor → Backend → AI Model → Backend → Database → Doctor
 
 ## Project Structure
 
-
+```
 BC_DETECTION_BACKEND/
 
 app/
@@ -42,29 +42,29 @@ app/
 ├── database.py
 │
 ├── models/
-│ ├── user.py
-│ └── analysis.py
+│   ├── user.py
+│   └── analysis.py
 │
 ├── routes/
-│ ├── auth.py
-│ └── predict.py
+│   ├── auth.py
+│   └── predict.py
 │
 ├── services/
-│ ├── ai_service.py
-│ ├── model_service.py
-│ └── security.py
+│   ├── ai_service.py
+│   ├── model_service.py
+│   └── security.py
 │
 ├── utils/
-│ ├── validators.py
-│ └── preprocess.py
+│   ├── validators.py
+│   └── preprocess.py
 │
-└── init.py
+└── __init__.py
 
 database.db
 requirements.txt
 .gitignore
 README.md
-
+```
 ---
 
 ## Installation
