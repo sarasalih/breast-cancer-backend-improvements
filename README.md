@@ -1,8 +1,6 @@
 # Breast Cancer Detection Backend
 
-This project represents the backend system for a Breast Cancer Detection platform.
-It is developed using FastAPI and is responsible for handling image uploads,
-validation, preprocessing, and AI model integration.
+This project represents the backend system for an AI based Breast Cancer Detection platform. It is developed using FastAPI and is responsible for handling image uploads, validation, preprocessing, authentication, database management, and AI model integration.
 
 ---
 
@@ -11,29 +9,61 @@ validation, preprocessing, and AI model integration.
 The backend system performs the following tasks:
 
 - Secure image upload (JPG / JPEG / PNG)
-- File size validation
-- Image integrity verification
-- Dimension validation
-- Basic ultrasound-like detection (grayscale heuristic)
+- File validation (type, size, dimensions)
+- Image preprocessing (resize + normalization)
+- Ultrasound-like detection (grayscale check)
+- Integration with AI model via API
+- User authentication using JWT
+- Storing analysis results in database
+- Retrieving user history
 - Structured API responses
-- Modular architecture ready for AI integration
+
+---
+
+## System Architecture
+
+Doctor → Backend → AI Model → Backend → Database → Doctor
+
+- The backend validates and processes the image  
+- Sends it to the AI model  
+- Receives prediction results  
+- Stores results in database  
+- Returns results to the user  
 
 ---
 
 ## Project Structure
 
+
 BC_DETECTION_BACKEND/
 
 app/
-- main.py
-- routes/
-  - predict.py
-- utils/
-  - validators.py
-- __init__.py
+├── main.py
+├── database.py
+│
+├── models/
+│ ├── user.py
+│ └── analysis.py
+│
+├── routes/
+│ ├── auth.py
+│ └── predict.py
+│
+├── services/
+│ ├── ai_service.py
+│ ├── model_service.py
+│ └── security.py
+│
+├── utils/
+│ ├── validators.py
+│ └── preprocess.py
+│
+└── init.py
 
-requirements.txt  
-.gitignore  
+database.db
+requirements.txt
+.gitignore
+README.md
 
 ---
 
@@ -78,46 +108,45 @@ API documentation (Swagger UI):
 
 ---
 
-## Current Endpoint
+## API Endpoints
 
-POST /predict
-
-Accepts:
-- Image file (JPG / JPEG / PNG)
-
-Returns:
-- Filename
-- Image width
-- Image height
-- Ultrasound-like detection result
-- Placeholder for AI prediction (integration in progress)
+Authentication
+- POST /register
+- POST /login
+Prediction
+- POST /predict
+- Requires image + token
+User Data
+- GET /history
+- GET /analysis/{id}
 
 ---
 
 ## AI Integration
 
-The system is structured to support:
+The backend integrates with an external AI model hosted on Render.
 
-- Primary classification (Normal / Abnormal)
-- Secondary classification (Benign / Malignant)
-- Segmentation model integration (e.g., U-Net)
-
-The architecture allows easy replacement of the mock prediction layer
-with the final trained AI model once completed.
+- The image is sent to the AI service
+- The AI model processes it and returns prediction results
+- The backend stores and returns the result
 
 ---
 
 ## Security Measures
 
 - File type validation
-- Content-type validation
+- Content type validation
 - Image verification using PIL
 - File size limitation
 - Dimension validation
+- JWT authentication
+- Password hashing
+- Protected endpoints
 
 ---
 
 ## Academic Context
 
-This backend system is part of a university graduation project focused on
-AI-based medical image analysis for breast cancer detection.
+This backend is part of a university graduation project focused on AI based breast cancer detection using ultrasound images.
+
+The system is designed as a decision-support tool and not a replacement for medical diagnosis.
