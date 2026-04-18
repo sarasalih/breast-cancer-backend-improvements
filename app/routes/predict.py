@@ -17,11 +17,7 @@ from app.utils.validators import (
 )
 
 from app.utils.preprocess import preprocess_for_model
-from app.services.model_service import (
-    gate_has_tumor,
-    segment_tumor,
-    classify_tumor_type,
-)
+from app.services.ai_service import send_image_to_ai, parse_ai_response
 
 router = APIRouter()
 
@@ -35,14 +31,22 @@ async def predict(
     request_id = str(uuid.uuid4())
     timestamp = datetime.now(timezone.utc).isoformat()
 
+    # 1) التحقق من الامتداد
     validate_extension(file.filename)
+
+    # 2) التحقق من نوع الملف
     validate_content_type(file.content_type)
 
+    # 3) قراءة الملف
     contents = await read_file_bytes(file)
+
+    # 4) فتح الصورة والتأكد منها
     img = open_and_verify_image(contents)
 
+    # 5) التحقق من الأبعاد
     w, h = validate_dimensions(img)
 
+    # 6) التحقق هل الصورة تشبه السونار
     ultrasound_like = looks_like_ultrasound(img)
     if not ultrasound_like:
         raise HTTPException(
@@ -50,49 +54,33 @@ async def predict(
             detail="The uploaded image does not appear to be an ultrasound image",
         )
 
+    # 7) preprocessing
     processed = preprocess_for_model(img, target_size=(224, 224))
 
-    has_tumor = gate_has_tumor(processed["input_array"])
+    # 8) إرسال الصورة إلى AI API الحقيقي
+    try:
+        ai_raw_result = send_image_to_ai(
+            file_name=file.filename,
+            file_bytes=contents,
+            content_type=file.content_type
+        )
+        ai_result = parse_ai_response(ai_raw_result)
 
-    if not has_tumor:
-        new_analysis = Analysis(
-            user_id=current_user.id,
-            filename=file.filename,
-            has_tumor=False,
-            tumor_type=None,
-            mask_path=None
+    except Exception as e:
+        raise HTTPException(
+            status_code=502,
+            detail=f"AI service error: {str(e)}"
         )
 
-        db.add(new_analysis)
-        db.commit()
-        db.refresh(new_analysis)
+    has_tumor = ai_result["has_tumor"]
+    tumor_type = ai_result["tumor_type"]
+    mask_path = ai_result["mask_path"]
 
-        return {
-            "status": "success",
-            "analysis": {
-                "has_tumor": False,
-                "tumor_type": None,
-                "mask_path": None
-            },
-            "metadata": {
-                "filename": file.filename,
-                "request_id": request_id,
-                "timestamp": timestamp,
-                "width": w,
-                "height": h,
-                "ultrasound_like": ultrasound_like,
-                "preprocess": processed["meta"],
-                "user_id": current_user.id
-            },
-        }
-
-    mask_path = segment_tumor(processed["input_array"])
-    tumor_type = classify_tumor_type(processed["input_array"])
-
+    # 9) حفظ النتيجة في قاعدة البيانات
     new_analysis = Analysis(
         user_id=current_user.id,
         filename=file.filename,
-        has_tumor=True,
+        has_tumor=has_tumor,
         tumor_type=tumor_type,
         mask_path=mask_path
     )
@@ -101,10 +89,11 @@ async def predict(
     db.commit()
     db.refresh(new_analysis)
 
+    # 10) إرجاع النتيجة
     return {
         "status": "success",
         "analysis": {
-            "has_tumor": True,
+            "has_tumor": has_tumor,
             "tumor_type": tumor_type,
             "mask_path": mask_path
         },
@@ -116,7 +105,8 @@ async def predict(
             "height": h,
             "ultrasound_like": ultrasound_like,
             "preprocess": processed["meta"],
-            "user_id": current_user.id
+            "user_id": current_user.id,
+            "ai_response": ai_result["ai_meta"]
         }
     }
 
