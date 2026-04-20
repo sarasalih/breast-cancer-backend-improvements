@@ -1,6 +1,6 @@
 import requests
 
-AI_API_URL = "https://gp-2026.onrender.com/predict"
+AI_API_URL = "https://gp-2026-production.up.railway.app/predict"
 
 
 def send_image_to_ai(file_name: str, file_bytes: bytes, content_type: str):
