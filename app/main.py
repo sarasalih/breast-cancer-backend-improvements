@@ -3,10 +3,23 @@ from app.models import user
 from app.database import engine
 from app.database import Base
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from app.routes.predict import router as predict_router
 from app.routes.auth import router as auth_router
 
 app = FastAPI(title="Breast Cancer Detection Backend", version="1.0.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://localhost:3000",
+        "https://gp-frontend-sigma.vercel.app"
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 Base.metadata.create_all(bind=engine)
 
