@@ -14,7 +14,8 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5173",
         "http://localhost:3000",
-        "https://gp-frontend-sigma.vercel.app"
+        "https://gp-frontend-sigma.vercel.app",
+        "https://gp-frontend-majd3.vercel.app"
     ],
     allow_credentials=True,
     allow_methods=["*"],
