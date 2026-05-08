@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from datetime import timedelta
+from pydantic import BaseModel
 
 from app.database import get_db
 from app.models.user import User
@@ -16,21 +17,32 @@ router = APIRouter()
 security = HTTPBearer()
 
 
+class RegisterRequest(BaseModel):
+    username: str
+    email: str
+    password: str
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
 @router.post("/register")
-def register(username: str, email: str, password: str, db: Session = Depends(get_db)):
-    existing_username = db.query(User).filter(User.username == username).first()
+def register(data: RegisterRequest, db: Session = Depends(get_db)):
+    existing_username = db.query(User).filter(User.username == data.username).first()
     if existing_username:
         raise HTTPException(status_code=400, detail="Username already exists")
 
-    existing_email = db.query(User).filter(User.email == email).first()
+    existing_email = db.query(User).filter(User.email == data.email).first()
     if existing_email:
         raise HTTPException(status_code=400, detail="Email already exists")
 
-    hashed_password = hash_password(password)
+    hashed_password = hash_password(data.password)
 
     new_user = User(
-        username=username,
-        email=email,
+        username=data.username,
+        email=data.email,
         password=hashed_password
     )
 
@@ -47,13 +59,13 @@ def register(username: str, email: str, password: str, db: Session = Depends(get
 
 
 @router.post("/login")
-def login(email: str, password: str, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == email).first()
+def login(data: LoginRequest, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == data.email).first()
 
     if not user:
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
-    if not verify_password(password, user.password):
+    if not verify_password(data.password, user.password):
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
     access_token = create_access_token(
