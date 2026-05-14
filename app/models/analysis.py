@@ -8,6 +8,7 @@ class Analysis(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"))
+    patient_id = Column(Integer, ForeignKey("patients.id"))
     filename = Column(String, nullable=False)
     has_tumor = Column(Boolean, nullable=False)
     tumor_type = Column(String, nullable=True)
